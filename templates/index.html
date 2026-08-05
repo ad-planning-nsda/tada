@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>টিএ/ডিএ বিল প্রস্তুতকারক — NSDA</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ভ্রমণ ব্যয় (টিএ/ডিএ) বিল প্রস্তুতকারক</h1>
+    <p class="sub">জাতীয় দক্ষতা উন্নয়ন কর্তৃপক্ষ — পরিকল্পনা ও গবেষণা</p>
+  </header>
+
+  <form action="{{ url_for('generate') }}" method="post" id="billForm">
+
+    <section class="card">
+      <h2>কর্মকর্তার তথ্য</h2>
+      <div class="grid2">
+        <label>নাম
+          <input type="text" name="officer_name" value="{{ defaults.officer_name }}">
+        </label>
+        <label>পদবি
+          <input type="text" name="designation" value="{{ defaults.designation }}">
+        </label>
+        <label>দপ্তর
+          <input type="text" name="department" value="{{ defaults.department }}">
+        </label>
+        <label>জেলা
+          <input type="text" name="district" value="{{ defaults.district }}">
+        </label>
+        <label class="span2">স্থায়ী কর্মস্থল
+          <input type="text" name="workplace" value="{{ defaults.workplace }}">
+        </label>
+        <label>বেতন স্কেল
+          <input type="text" name="salary_scale" value="{{ defaults.salary_scale }}">
+        </label>
+        <label>মূল বেতন
+          <input type="text" name="basic_pay" value="{{ defaults.basic_pay }}">
+        </label>
+        <label>NID নম্বর
+          <input type="text" name="nid" value="{{ defaults.nid }}" placeholder="ঐচ্ছিক">
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ভ্রমণের বিবরণ</h2>
+      <p class="hint">একাধিক গন্তব্য (যেমন REG ও RPL এসাইনমেন্ট একসাথে) থাকলে "আরেকটি গন্তব্য যোগ করুন" চাপুন।</p>
+      <div id="legsContainer"></div>
+      <button type="button" id="addLegBtn" class="btn-secondary">+ আরেকটি গন্তব্য যোগ করুন</button>
+    </section>
+
+    <section class="card">
+      <h2>কোন কোন ডকুমেন্ট তৈরি করবেন</h2>
+      <div class="checkrow">
+        <label><input type="checkbox" name="documents[]" value="bill" checked> ভ্রমণ ব্যয় বিল (.xlsx)</label>
+        <label><input type="checkbox" name="documents[]" value="travel" checked> ভ্রমণ বিবরণী (.docx)</label>
+        <label><input type="checkbox" name="documents[]" value="backpage" checked> টি.আর. ফরম-১৪ ব্যাক পেজ (.docx)</label>
+        <label><input type="checkbox" name="documents[]" value="forward" checked> ফরওয়ার্ডিং পত্র (.docx)</label>
+      </div>
+      <label>ফরওয়ার্ডিং পত্রের তারিখ
+        <input type="date" name="letter_date" value="{{ today }}">
+      </label>
+    </section>
+
+    <button type="submit" class="btn-primary">বিল তৈরি করুন ও ডাউনলোড করুন</button>
+  </form>
+</div>
+
+<template id="legTemplate">
+  <div class="leg card leg-card">
+    <div class="leg-head">
+      <h3>গন্তব্য <span class="legNum"></span></h3>
+      <button type="button" class="btn-remove leg-remove-btn">✕ মুছুন</button>
+    </div>
+    <div class="grid2">
+      <label>প্রস্থান স্টেশন
+        <input type="text" name="origin[]" value="{{ defaults.origin }}">
+      </label>
+      <label>গন্তব্য জেলা
+        <select class="destDistrict">
+          <option value="">-- জেলা নির্বাচন করুন --</option>
+        </select>
+      </label>
+      <label>গন্তব্য উপজেলা / স্টেশন
+        <select class="destUpazila" required>
+          <option value="">-- আগে জেলা নির্বাচন করুন --</option>
+        </select>
+        <input type="text" class="destCustom" style="display:none;margin-top:6px;" placeholder="স্টেশনের নাম লিখুন">
+        <input type="hidden" name="destination[]" class="destinationHidden">
+      </label>
+      <label>ট্যুর মোড
+        <select name="tour_mode[]">
+          <option value="multi_day">আগের দিন গিয়ে পরের দিন ফেরত (রাত্রিযাপনসহ)</option>
+          <option value="same_day">একই দিনে গিয়ে একই দিনে ফেরত</option>
+        </select>
+      </label>
+      <label>অ্যাসেসমেন্ট/পরিদর্শনের তারিখ
+        <input type="date" name="assessment_date[]" required>
+      </label>
+      <label>দূরত্ব (কি.মি., এক দিকে)
+        <input type="number" step="0.1" name="distance_km[]" required>
+      </label>
+      <label>দৈনিক ভাতা (DA) হার
+        <select name="da_rate[]">
+          <option value="875">৳ ৮৭৫</option>
+          <option value="1137">৳ ১১৩৭ (+৩০% হার)</option>
+        </select>
+      </label>
+      <label>ভ্রমণের কার্যক্রম
+        <select name="activity_type[]">
+          <option value="assessment">অ্যাসেসমেন্ট</option>
+          <option value="inspection">পরিদর্শন</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="block">STP নাম / ঠিকানা (একাধিক হলে প্রতিটি নতুন লাইনে)
+      <textarea name="stp_names[]" rows="3" placeholder="যেমনঃ সাতক্ষীরা টিটিসি, সাতক্ষীরা। উত্তরণ সিমান্ত কারিগরি প্রশিক্ষণ কেন্দ্র, পিরুলিয়া, সাতক্ষীরা।"></textarea>
+    </label>
+
+    <div class="grid3">
+      <label>যাত্রা শুরুর সময় (যাওয়ার সময়)
+        <input type="time" name="depart_start_time[]" required>
+      </label>
+      <label>গন্তব্যে আগমনের সময়
+        <input type="time" name="depart_arrival_time[]" required>
+      </label>
+      <label class="hint-inline">কার্যক্রমের সময় সবসময় সকাল ৯টা থেকে বিকাল ৫টা ধরা হয়েছে</label>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <label>ফেরার যাত্রা শুরুর সময়
+        <input type="time" name="return_start_time[]" required>
+      </label>
+      <label>HQ-তে আগমনের সময়
+        <input type="time" name="return_arrival_time[]" required>
+      </label>
+    </div>
+
+    <div class="grid2">
+      <fieldset>
+        <legend>REG অফিস আদেশ স্মারক</legend>
+        <input type="text" name="reg_memo_no[]" placeholder="স্মারক নং">
+        <input type="date" name="reg_memo_date[]">
+      </fieldset>
+      <fieldset>
+        <legend>RPL অফিস আদেশ স্মারক</legend>
+        <input type="text" name="rpl_memo_no[]" placeholder="স্মারক নং">
+        <input type="date" name="rpl_memo_date[]">
+      </fieldset>
+    </div>
+  </div>
+</template>
+
+<script src="{{ url_for('static', filename='form.js') }}"></script>
+</body>
+</html>
